@@ -1,0 +1,72 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  name            String
+  passwordHash    String
+  statusSlug      String    @unique
+  alertWebhookUrl String?
+  monitors        Monitor[]
+  createdAt       DateTime  @default(now())
+}
+
+enum MonitorStatus {
+  PENDING
+  UP
+  DOWN
+}
+
+model Monitor {
+  id                  String        @id @default(cuid())
+  userId              String
+  user                User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name                String
+  url                 String
+  intervalSeconds     Int           @default(60)
+  isPaused            Boolean       @default(false)
+  isPublic            Boolean       @default(false)
+  status              MonitorStatus @default(PENDING)
+  consecutiveFailures Int           @default(0)
+  lastCheckedAt       DateTime?
+  lastResponseTimeMs  Int?
+  checks              Check[]
+  incidents           Incident[]
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  @@index([userId])
+}
+
+model Check {
+  id             String   @id @default(cuid())
+  monitorId      String
+  monitor        Monitor  @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+  isUp           Boolean
+  statusCode     Int?
+  responseTimeMs Int
+  error          String?
+  checkedAt      DateTime @default(now())
+
+  @@index([monitorId, checkedAt])
+  @@index([checkedAt])
+}
+
+model Incident {
+  id         String    @id @default(cuid())
+  monitorId  String
+  monitor    Monitor   @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+  cause      String
+  startedAt  DateTime  @default(now())
+  resolvedAt DateTime?
+
+  @@index([monitorId, startedAt])
+}

@@ -1,0 +1,21 @@
+/// <reference types="vitest/config" />
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+
+const API_URL = process.env.VITE_API_PROXY ?? "http://localhost:4000";
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  server: {
+    port: 5173,
+    // In development, forward API and WebSocket traffic to the backend (Nginx does this in production).
+    proxy: {
+      "/api": API_URL,
+      "/socket.io": { target: API_URL, ws: true },
+    },
+  },
+  test: {
+    environment: "jsdom",
+  },
+});
